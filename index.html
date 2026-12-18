@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>華語教學數位備課系統</title>
+<style>
+  :root{--bg:#f8f9fc;--card:#fff;--ink:#1e293b;--muted:#64748b;--acc:#4f46e5;--line:#e2e8f0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#1e1b4b;color:#fff;padding:24px 20px;text-align:center}
+  header h1{margin:0 0 6px;font-size:22px}
+  header p{margin:0;font-size:13px;color:#c7d2fe}
+  .wrap{max-width:980px;margin:20px auto;padding:0 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;transition:.15s}
+  .card:hover,.card.active{border-color:var(--acc);box-shadow:0 4px 12px rgba(79,70,229,.12)}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#eef2ff;color:var(--acc);margin-bottom:6px}
+  .tag.adv{background:#fef3c7;color:#b45309}
+  .card h3{margin:4px 0;font-size:15px}
+  .card p{margin:0;font-size:12px;color:var(--muted)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:260px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  select,input,textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  textarea{width:100%;min-height:110px}
+  button{background:var(--acc);color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+  button.sec{background:#e2e8f0;color:#1e293b}
+  pre{background:#f1f5f9;padding:14px;border-radius:8px;white-space:pre-wrap;font-size:13px;line-height:1.6}
+  .ab{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .box{border:1px dashed #94a3b8;padding:12px;border-radius:8px;background:#f8fafc}
+  .pill{display:inline-block;padding:4px 10px;margin:3px;background:#eef2ff;border-radius:6px;font-size:13px;cursor:pointer}
+  @media(max-width:600px){.ab{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>華語教學數位備課系統</h1>
+  <p>主題範例：第二冊 第十五課〈祝你新年快樂〉｜整合 8 項獨立教學輔助工具</p>
+</header>
+
+<div class="wrap">
+  <div class="grid" id="nav"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+const VOCAB = ["年夜飯","圍爐","壓歲錢","吉祥話","團圓","放鞭炮","守歲","紅包","貼春聯","拜年","恭喜發財","平安","熱鬧"];
+const GRAMMAR = ["越……越……","可能補語：說不完","可能補語：睡得著","可能補語：拿得到","結果補語：睡著"];
+
+const TOOLS = [
+  {id:"t1", tag:"必備 1", title:"生詞簡報提示詞生成器", desc:"快速產出生詞教學簡報 AI Prompt"},
+  {id:"t2", tag:"必備 2", title:"語法點簡報提示詞生成器", desc:"結構、正誤對比與情境練習 Prompt"},
+  {id:"t3", tag:"必備 3", title:"生詞示意圖 / 影片生成器", desc:"視覺化圖片與短影音生成提示詞"},
+  {id:"t4", tag:"必備 4", title:"教材比對資料庫連結", desc:"國教院華語詞表與分級參考入口"},
+  {id:"t5", tag:"必備 5", title:"Information Gap 工作單", desc:"雙人資訊差 A/B 版互動任務單"},
+  {id:"t6", tag:"自創 A", adv:1, title:"生詞快速抽卡測驗", desc:"點擊翻面複習本課 13 個核心生詞"},
+  {id:"t7", tag:"自創 B", adv:1, title:"語法造句情境抽題機", desc:"隨機抽出語法點與過年情境提示"},
+  {id:"t8", tag:"自創 C", adv:1, title:"春節文化對答卡", desc:"L2 學習者文化痛點與禮貌應對"}
+];
+
+const nav = document.getElementById("nav");
+const panel = document.getElementById("panel");
+
+TOOLS.forEach((t,i)=>{
+  const d = document.createElement("div");
+  d.className = "card" + (i===0?" active":"");
+  d.innerHTML = `<span class="tag ${t.adv?'adv':''}">${t.tag}</span><h3>${t.title}</h3><p>${t.desc}</p>`;
+  d.onclick = ()=>{
+    document.querySelectorAll(".card").forEach(c=>c.classList.remove("active"));
+    d.classList.add("active");
+    render(t.id);
+  };
+  nav.appendChild(d);
+});
+
+function copyText(id){
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent || el.value || "");
+  alert("已複製！");
+}
+
+function render(id){
+  if(id==="t1"){
+    panel.innerHTML = `
+      <h2>1. 生詞簡報提示詞生成器</h2>
+      <div class="row">
+        <select id="vSel">${VOCAB.map(w=>`<option>${w}</option>`).join("")}</select>
+        <input id="vCustom" placeholder="或自訂其他生詞">
+        <button onclick="genT1()">產生提示詞</button>
+        <button class="sec" onclick="copyText('out1')">複製</button>
+      </div>
+      <pre id="out1"></pre>`;
+    window.genT1 = ()=>{
+      const w = vCustom.value.trim() || vSel.value;
+      out1.textContent = `你是一位經驗豐富的對外華語教師。請為初級（TOCFL A1-A2）學習者設計「${w}」的教學簡報大綱（共 3 頁）：\n1. 第 1 頁：拼音、詞性、簡易英文釋義與生活情境圖片建議。\n2. 第 2 頁：2 個自然口語例句（標註重點搭配詞）。\n3. 第 3 頁：1 個常見偏誤提醒 + 1 個課堂互動造句問題。`;
+    };
+    genT1();
+  }
+  else if(id==="t2"){
+    panel.innerHTML = `
+      <h2>2. 語法點簡報提示詞生成器</h2>
+      <div class="row">
+        <select id="gSel">${GRAMMAR.map(g=>`<option>${g}</option>`).join("")}</select>
+        <input id="gCustom" placeholder="或自訂其他語法">
+        <button onclick="genT2()">產生提示詞</button>
+        <button class="sec" onclick="copyText('out2')">複製</button>
+      </div>
+      <pre id="out2"></pre>`;
+    window.genT2 = ()=>{
+      const g = gCustom.value.trim() || gSel.value;
+      out2.textContent = `請為華語語法點「${g}」設計 4 頁教學簡報：\n- 頁 1：情境導入圖與目標句（搭配新年/家庭主題）。\n- 頁 2：句型公式拆解與結構色塊標示。\n- 頁 3：正確 vs. 錯誤例句對比（常見 L2 偏誤）。\n- 頁 4：雙人練習提示（含 3 個替換詞）。`;
+    };
+    genT2();
+  }
+  else if(id==="t3"){
+    panel.innerHTML = `
+      <h2>3. 生詞示意圖 / 影片提示詞生成器</h2>
+      <div class="row">
+        <select id="mSel">${VOCAB.map(w=>`<option>${w}</option>`).join("")}</select>
+        <select id="mType"><option value="image">靜態示意圖</option><option value="video">短影音腳本</option></select>
+        <button onclick="genT3()">產生提示詞</button>
+        <button class="sec" onclick="copyText('out3')">複製</button>
+      </div>
+      <pre id="out3"></pre>`;
+    window.genT3 = ()=>{
+      const w = mSel.value;
+      out3.textContent = mType.value==="image"
+        ? `Clean flat-style educational illustration for CSL learners depicting the Taiwanese Lunar New Year concept "${w}", warm festive colors, clear focal action, no text overlay, 16:9.`
+        : `5-second looping micro-video prompt for teaching "${w}": a Taiwanese family warmly demonstrating "${w}" during Lunar New Year dinner, natural lighting, clear facial expressions, slow simple action.`;
+    };
+    genT3();
+  }
+  else if(id==="t4"){
+    panel.innerHTML = `
+      <h2>4. 教材比對資料庫與等級參考</h2>
+      <p>點選下方常用華語詞彙與分級比對資源（另開分頁）：</p>
+      <ul>
+        <li><a target="_blank" href="https://coct.naer.edu.tw/">國家教育研究院－臺灣華語文能力基準（TBCL）</a></li>
+        <li><a target="_blank" href="https://dict.revised.moe.edu.tw/">教育部重編國語辭典修訂本</a></li>
+        <li><a target="_blank" href="https://tocfl.edu.tw/">華語文能力測驗（TOCFL）官方網站</a></li>
+      </ul>
+      <div class="box">
+        <b>本課〈祝你新年快樂〉參考分級備忘</b><br>
+        生詞數量：${VOCAB.length} 個｜語法重點：越……越……、可能補語、結果補語（睡著）
+      </div>`;
+  }
+  else if(id==="t5"){
+    panel.innerHTML = `
+      <h2>5. Information Gap（資訊差）工作單生成器</h2>
+      <div class="row">
+        <input id="igTopic" value="除夕夜一家人的活動" style="flex:1">
+        <button onclick="genT5()">更新工作單</button>
+        <button class="sec" onclick="window.print()">列印 / 存 PDF</button>
+      </div>
+      <div class="ab" id="igOut"></div>`;
+    window.genT5 = ()=>{
+      const t = igTopic.value || "新年活動";
+      igOut.innerHTML = `
+        <div class="box"><b>學生 A（你有時間，缺活動）</b><br>主題：${t}<br><br>
+          • 18:00：吃（   ）<br>
+          • 20:00：（   ）拿紅包<br>
+          • 23:30：大家一起（   ）<br><br>
+          <small>提問句型：「請問你們幾點……？」</small>
+        </div>
+        <div class="box"><b>學生 B（你有活動，缺時間）</b><br>主題：${t}<br><br>
+          • （  ）：吃年夜飯、圍爐<br>
+          • （  ）：說吉祥話拿紅包<br>
+          • （  ）：大家一起守歲<br><br>
+          <small>提問句型：「請問……是什麼活動？」</small>
+        </div>`;
+    };
+    genT5();
+  }
+  else if(id==="t6"){
+    panel.innerHTML = `
+      <h2>6. 生詞快速抽卡測驗（自創 A）</h2>
+      <p>點擊任一生詞查看教學提示：</p>
+      <div>${VOCAB.map(w=>`<span class="pill" onclick="showCard('${w}')">${w}</span>`).join("")}</div>
+      <pre id="cardOut" style="margin-top:12px">請點選上方生詞...</pre>`;
+    window.showCard = (w)=>{
+      cardOut.textContent = `【生詞】${w}\n【教學小卡】請學生用「${w}」口頭造一個關於過年的句子，或搭配「越……越……／很熱鬧」練習。`;
+    };
+  }
+  else if(id==="t7"){
+    panel.innerHTML = `
+      <h2>7. 語法造句情境抽題機（自創 B）</h2>
+      <button onclick="roll()">🎲 隨機抽一題</button>
+      <pre id="rollOut" style="margin-top:12px"></pre>`;
+    const scenes = ["除夕圍爐太吵了","奶奶包的紅包太高處了","聊天聊到半夜","天氣變冷，大街上人越來越多"];
+    window.roll = ()=>{
+      const g = GRAMMAR[Math.floor(Math.random()*GRAMMAR.length)];
+      const s = scenes[Math.floor(Math.random()*scenes.length)];
+      rollOut.textContent = `【抽中語法】${g}\n【情境提示】${s}\n【任務】請學生在 30 秒內說出一句完整的華語句子。`;
+    };
+    roll();
+  }
+  else if(id==="t8"){
+    panel.innerHTML = `
+      <h2>8. 春節文化對答卡（自創 C）</h2>
+      <div class="box"><b>情境 1：收到紅包怎麼說？</b><br>回應提示：「謝謝！祝您身體健康、平安快樂！」（避免當場拆開紅包）</div><br>
+      <div class="box"><b>情境 2：拜年時遇到長輩？</b><br>回應提示：「恭喜發財！祝您新年快樂、事事順利。」</div><br>
+      <div class="box"><b>情境 3：吃年夜飯「圍爐」是什麼？</b><br>回應提示：全家人在除夕夜坐在一起吃火鍋或團圓飯，象徵團圓與熱鬧。</div>`;
+  }
+}
+
+render("t1");
+</script>
+</body>
+</html>
